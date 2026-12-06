@@ -1,9 +1,6 @@
 // All backend calls live here.
-// Defaults directly to the deployed Render backend URL.
-const BACKEND_URL = (
-  import.meta.env.VITE_API_URL ||
-  'https://rayeva-switch.onrender.com'
-).replace(/\/+$/, '')
+// Defaults to same-origin when hosted together; set VITE_API_URL to target a separate backend.
+const BACKEND_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')
 
 async function request(path, options) {
   const url = `${BACKEND_URL}${path}`

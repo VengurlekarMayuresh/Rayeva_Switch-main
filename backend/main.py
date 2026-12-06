@@ -9,6 +9,7 @@ import base64
 import ipaddress
 import json
 import os
+from pathlib import Path
 import random
 import re
 import socket
@@ -19,6 +20,8 @@ import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 load_dotenv()
@@ -761,3 +764,23 @@ async def get_certificate(cert_no: str):
 @app.get("/api/health")
 async def health():
     return {"ok": True, "version": "v7-visible-only", "gemini": bool(GEMINI_KEY), "supabase": sb_on(), "model": GEMINI_MODEL}
+
+
+# ---------------------------------------------------------------- Static frontend (single-service hosting)
+
+DIST_DIR = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+if DIST_DIR.is_dir():
+    assets_dir = DIST_DIR / "assets"
+    if assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
+    @app.get("/{full_path:path}")
+    async def serve_spa(full_path: str):
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(404, "Not Found")
+        dist_root = DIST_DIR.resolve()
+        if full_path:
+            candidate = (dist_root / full_path).resolve()
+            if candidate.is_relative_to(dist_root) and candidate.is_file():
+                return FileResponse(candidate)
+        return FileResponse(dist_root / "index.html")
